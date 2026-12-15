@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Coberturas Georgalos</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f8f7;--card:#fff;--ink:#16323f;--ink2:#51686f;--line:#c9d4d1;--verde:#0e7a5f;--sobre:#fff;--rojo:#b3402e}
+@media (prefers-color-scheme:dark){:root{--bg:#10181c;--card:#172228;--ink:#dce7e4;--ink2:#8fa5a3;--line:#3a4d55;--verde:#3fbf98;--sobre:#10181c;--rojo:#e07a63}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+form{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:28px 24px}
+h1{font-size:24px;line-height:1.15;margin:0 0 6px}
+p{margin:0 0 18px;color:var(--ink2)}
+label{display:block;font-weight:600;margin-bottom:6px}
+input[type=password],input[type=text]{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.op{display:flex;align-items:center;gap:8px;font-weight:400;margin:12px 0 0;min-height:32px;color:var(--ink2)}
+.op input{width:18px;height:18px;margin:0}
+button{width:100%;min-height:46px;margin-top:16px;font:inherit;font-weight:700;border:0;border-radius:8px;background:var(--verde);color:var(--sobre);cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--verde);outline-offset:2px}
+#m{min-height:24px;margin:12px 0 0;color:var(--ink2)} #m.e{color:var(--rojo)}
+</style>
+</head>
+<body>
+<form id="f">
+<h1>Coberturas Georgalos</h1>
+<p>Ingresá la contraseña de tu equipo.</p>
+<label for="c">Contraseña</label>
+<input id="c" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus>
+<label class="op"><input type="checkbox" id="ver">Mostrar contraseña</label>
+<label class="op"><input type="checkbox" id="rec">Recordar en este dispositivo</label>
+<button id="b">Entrar</button>
+<p id="m" role="status"></p>
+</form>
+<script>
+(function(){
+var C={"s":"6SqS+0X6qaq+kJSGdqu54Q==","n":600000,"v":[{"f":"v-general.bin","k":"nf5PLZEypppti808KUfSk8OSk66+VdePROB1ut0AFd2KpJkBuUWWEOECQu84hlsRFsXZj+retvZwrlY/"},{"f":"v-juan.bin","k":"raTHuqGeScOpc/NLNJ6zHxszO2iynCj2vDCA4dSyh0r28WF6Xl/lRf8OVCup9b9N87B35KpT87ipX0/J"},{"f":"v-flor.bin","k":"DUMOPjkbcc4yIcmu+mbtAHDyGQ8Nm1OjSD/to7rgzK3v4IOg6tQfpKDhvNwnHplFnZWugyieslElL3DW"},{"f":"v-luci.bin","k":"VlXci59lcVJBBOLJ3CzMxIm3v2SOrQCaOM2d6KlxFBIjI8iANzKtFSG74Hm509Yi1VdyYKn0jlCXr6gG"}]},KEY='georgalos-clave';
+var $=function(i){return document.getElementById(i);};
+function msg(t,e){$('m').textContent=t;$('m').className=e?'e':'';}
+function b64(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0);});}
+function abrir(buf,k){return crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},k,buf.slice(12));}
+async function entrar(clave,guardada){
+ $('b').disabled=true; msg('Verificando…');
+ try{
+  if(!window.crypto||!crypto.subtle||!window.DecompressionStream) throw new Error('Este navegador es muy viejo para abrir el tablero. Actualizalo o probá con Chrome.');
+  // el navegador puede tener guardado un login viejo: se pide siempre la configuración publicada
+  try{var h=await(await fetch('./?t='+Date.now(),{cache:'no-store'})).text(),mc=h.match(/var C=({.*?}),KEY=/);if(mc)C=JSON.parse(mc[1]);}catch(e){}
+  var base=await crypto.subtle.importKey('raw',new TextEncoder().encode(clave.toLowerCase().replace(/[\s.-]/g,'')),'PBKDF2',false,['deriveKey']);
+  var kek=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64(C.s),iterations:C.n},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  var v=null,raw=null;
+  for(var i=0;i<C.v.length&&!raw;i++){try{raw=await abrir(b64(C.v[i].k),kek);v=C.v[i];}catch(e){}}
+  if(!raw){if(guardada)try{localStorage.removeItem(KEY);}catch(e){} throw new Error(guardada?'La contraseña cambió. Ingresá la nueva.':'Contraseña incorrecta.');}
+  msg('Cargando el tablero…');
+  var r=await fetch(v.f+'?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('No se pudo bajar el tablero. Probá de nuevo en un minuto.');
+  var k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']),gz;
+  try{gz=await abrir(new Uint8Array(await r.arrayBuffer()),k);}catch(e){throw new Error('El tablero se está actualizando. Recargá la página en un minuto.');}
+  var html=await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  if($('rec').checked&&!guardada)try{localStorage.setItem(KEY,clave);}catch(e){}
+  document.open();document.write(html);document.close();
+ }catch(e){msg(e.message||'No se pudo abrir el tablero.',true);$('b').disabled=false;$('c').focus();}
+}
+$('f').addEventListener('submit',function(e){e.preventDefault();entrar($('c').value,false);});
+$('ver').addEventListener('change',function(){$('c').type=this.checked?'text':'password';});
+var g=null;try{g=localStorage.getItem(KEY);}catch(e){}
+if(g) entrar(g,true);
+})();
+</script>
+</body>
+</html>
